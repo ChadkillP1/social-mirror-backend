@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SalesAI — Tu asistente de ventas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #111118;
+      --card:      #16161e;
+      --border:    #1e1e2e;
+      --border-hi: #2a2a3e;
+      --text:      #e8e8f0;
+      --muted:     #6b6b80;
+      --accent:    #7c6af7;
+      --accent-lo: rgba(124,106,247,.12);
+      --accent-hi: #9d8fff;
+      --green:     #22d97e;
+      --green-lo:  rgba(34,217,126,.12);
+      --yellow:    #f5a623;
+      --yellow-lo: rgba(245,166,35,.12);
+      --red:       #f05252;
+      --red-lo:    rgba(240,82,82,.12);
+      --radius:    12px;
+      --radius-sm: 8px;
+      --shadow:    0 4px 24px rgba(0,0,0,.4);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,10,15,.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 60px;
+      display: flex; align-items: center; gap: 32px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 16px; letter-spacing: -.3px;
+      text-decoration: none; color: var(--text);
+    }
+    .logo-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), #a855f7);
+      display: grid; place-items: center; font-size: 14px;
+    }
+    nav { display: flex; gap: 4px; }
+    .tab {
+      padding: 6px 14px; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      color: var(--muted); border: none; background: transparent;
+      transition: color .15s, background .15s;
+    }
+    .tab:hover { color: var(--text); background: var(--border); }
+    .tab.active { color: var(--accent-hi); background: var(--accent-lo); }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      max-width: 860px; margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── PAGE ── */
+    .page { display: none; animation: fadeUp .2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-title { font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
+    .page-sub   { font-size: 14px; color: var(--muted); margin-top: 6px; }
+    .page-head  { margin-bottom: 32px; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 600; letter-spacing: .6px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* ── FORM ELEMENTS ── */
+    label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+    .field { margin-bottom: 16px; }
+
+    input[type=text], textarea, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      transition: border-color .15s;
+      outline: none;
+    }
+    input[type=text]:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 120px; }
+    select option { background: var(--card); }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 2px dashed var(--border-hi);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-lo);
+    }
+    .upload-zone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-icon { font-size: 36px; margin-bottom: 12px; }
+    .upload-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .upload-sub   { font-size: 13px; color: var(--muted); }
+
+    /* Preview thumbnail */
+    .upload-preview {
+      display: none;
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      max-height: 300px;
+    }
+    .upload-preview img { width: 100%; object-fit: contain; max-height: 300px; }
+    .upload-preview-clear {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(0,0,0,.7); border: none; color: #fff;
+      width: 28px; height: 28px; border-radius: 50%;
+      cursor: pointer; font-size: 14px; display: grid; place-items: center;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      border: none; transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { opacity: .88; }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { background: var(--border-hi); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    /* ── SELECTOR PILLS ── */
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 7px 14px; border-radius: 100px;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); transition: all .15s;
+    }
+    .pill:hover { border-color: var(--border-hi); color: var(--text); }
+    .pill.active {
+      background: var(--accent-lo);
+      border-color: var(--accent);
+      color: var(--accent-hi);
+    }
+
+    /* ── STAGE BADGE ── */
+    .stage-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 100px;
+      font-size: 12px; font-weight: 600; letter-spacing: .3px;
+    }
+    .stage-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .stage-cold         { background: rgba(107,107,128,.15); color: var(--muted); }
+    .stage-cold .dot    { background: var(--muted); }
+    .stage-interested        { background: var(--accent-lo); color: var(--accent-hi); }
+    .stage-interested .dot   { background: var(--accent); }
+    .stage-objecting         { background: var(--yellow-lo); color: var(--yellow); }
+    .stage-objecting .dot    { background: var(--yellow); }
+    .stage-ready_to_close    { background: var(--green-lo); color: var(--green); }
+    .stage-ready_to_close .dot { background: var(--green); }
+    .stage-ghosted           { background: var(--red-lo); color: var(--red); }
+    .stage-ghosted .dot      { background: var(--red); }
+
+    /* ── ANALYSIS RESULT ── */
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .result-grid { grid-template-columns: 1fr; } }
+    .result-item { background: var(--surface); border-radius: var(--radius-sm); padding: 14px; }
+    .result-item-label { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .result-item-value { font-size: 14px; }
+
+    /* Tags list */
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .tag {
+      padding: 3px 10px; border-radius: 100px;
+      font-size: 12px; font-weight: 500;
+      background: var(--border); color: var(--text);
+    }
+    .tag.green { background: var(--green-lo); color: var(--green); }
+    .tag.red   { background: var(--red-lo);   color: var(--red); }
+    .tag.yellow{ background: var(--yellow-lo); color: var(--yellow); }
+
+    /* ── MESSAGE CARD ── */
+    .message-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      font-size: 15px; line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    .message-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    /* ── STEPS ── */
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .step-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 18px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .step-number {
+      min-width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent-lo); color: var(--accent-hi);
+      font-size: 13px; font-weight: 700;
+      display: grid; place-items: center;
+    }
+    .step-action { font-size: 14px; font-weight: 600; flex: 1; }
+    .step-goal   { font-size: 12px; color: var(--muted); }
+    .step-body   {
+      padding: 0 18px; max-height: 0; overflow: hidden;
+      transition: max-height .25s ease, padding .25s ease;
+    }
+    .step-body.open { max-height: 400px; padding: 16px 18px; }
+    .step-body-inner { display: flex; flex-direction: column; gap: 12px; }
+    .step-msg-label { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .step-msg {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px;
+      font-size: 14px; white-space: pre-wrap;
+    }
+
+    /* readiness bar */
+    .readiness-bar {
+      height: 4px; border-radius: 2px; background: var(--border);
+      overflow: hidden; margin-top: 8px;
+    }
+    .readiness-fill { height: 100%; border-radius: 2px; }
+    .readiness-alto   .readiness-fill { background: var(--green);  width: 100%; }
+    .readiness-medio  .readiness-fill { background: var(--yellow); width: 60%; }
+    .readiness-bajo   .readiness-fill { background: var(--red);    width: 25%; }
+
+    /* ── SPINNER ── */
+    .spinner {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.2);
+      border-top-color: #fff;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── EMPTY / ERROR STATES ── */
+    .state-empty {
+      text-align: center; padding: 48px 24px;
+      color: var(--muted); font-size: 14px;
+    }
+    .state-empty .icon { font-size: 32px; margin-bottom: 12px; }
+    .error-banner {
+      background: var(--red-lo); border: 1px solid var(--red);
+      border-radius: var(--radius-sm); padding: 12px 16px;
+      font-size: 13px; color: var(--red); margin-top: 12px;
+    }
+
+    /* ── DIVIDER ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* ── COPY FEEDBACK ── */
+    .copy-ok { color: var(--green) !important; }
+
+    /* ── TRANSFER BANNER ── */
+    .transfer-banner {
+      display: none;
+      background: var(--accent-lo); border: 1px solid var(--accent);
+      border-radius: var(--radius-sm); padding: 12px 16px;
+      font-size: 13px; color: var(--accent-hi);
+      display: flex; align-items: center; gap: 12px; margin-top: 12px;
+    }
+    .transfer-banner button {
+      margin-left: auto; padding: 4px 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">⚡</div>
+    SalesAI
+  </a>
+  <nav>
+    <button class="tab active" data-page="analyze">Analizar</button>
+    <button class="tab"        data-page="respond">Responder</button>
+    <button class="tab"        data-page="close">Cerrar</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ───────────── ANALYZE ───────────── -->
+  <div class="page active" id="page-analyze">
+    <div class="page-head">
+      <div class="page-title">Analizar conversación</div>
+      <div class="page-sub">Subí una captura y la IA detecta en qué etapa está tu lead.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Captura de pantalla</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="imageInput" accept="image/*" />
+        <div class="upload-icon">📸</div>
+        <div class="upload-title">Arrastrá o hacé clic para subir</div>
+        <div class="upload-sub">WhatsApp · Instagram · Email · cualquier chat</div>
+      </div>
+      <div class="upload-preview" id="uploadPreview">
+        <img id="previewImg" src="" alt="preview" />
+        <button class="upload-preview-clear" id="clearImage">✕</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contexto (opcional)</div>
+      <div class="field">
+        <label>¿Qué estás vendiendo?</label>
+        <input type="text" id="analyzeProduct" placeholder="ej. consultoría de marketing, software B2B, servicio de diseño…" />
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="analyzeBtn" disabled>
+      <span id="analyzeBtnText">Analizar captura</span>
+    </button>
+    <div id="analyzeError"></div>
+
+    <!-- RESULT -->
+    <div id="analyzeResult" style="margin-top:24px; display:none;">
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+          <div class="card-title" style="margin-bottom:0;">Resultado del análisis</div>
+          <div id="stageBadge"></div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-item" style="grid-column:1/-1;">
+            <div class="result-item-label">Resumen</div>
+            <div class="result-item-value" id="transcriptOut"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Último mensaje</div>
+            <div class="result-item-value" id="lastMessageOut"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Recomendación</div>
+            <div class="result-item-value" id="recommendationOut"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Señales de compra</div>
+            <div class="tag-list" id="buyingSignalsOut"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Objeciones</div>
+            <div class="tag-list" id="objectionsOut"></div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="toRespondBtn">Generar respuesta →</button>
+          <button class="btn btn-ghost btn-sm" id="toCloseBtn">Plan de cierre →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── RESPOND ───────────── -->
+  <div class="page" id="page-respond">
+    <div class="page-head">
+      <div class="page-title">Generar respuesta</div>
+      <div class="page-sub">Pegá la conversación y elegí tu objetivo. La IA escribe el mensaje.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Conversación</div>
+      <div class="field">
+        <label>Resumen o texto de la conversación</label>
+        <textarea id="respondTranscript" placeholder="ej. Le presenté el servicio, preguntó el precio, dijo que era caro y quedó en pensar…"></textarea>
+      </div>
+      <div class="field">
+        <label>¿Qué estás vendiendo?</label>
+        <input type="text" id="respondProduct" placeholder="ej. plan anual de software CRM" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Etapa del lead</div>
+      <div class="pill-group" id="stageGroup">
+        <button class="pill" data-value="cold">🧊 Frío</button>
+        <button class="pill active" data-value="interested">✨ Interesado</button>
+        <button class="pill" data-value="objecting">🤔 Objetando</button>
+        <button class="pill" data-value="ready_to_close">🎯 Listo para cerrar</button>
+        <button class="pill" data-value="ghosted">👻 Ghosteó</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Objetivo</div>
+      <div class="pill-group" id="objectiveGroup">
+        <button class="pill active" data-value="reactivate">🔄 Reactivar</button>
+        <button class="pill" data-value="advance">▶️ Avanzar</button>
+        <button class="pill" data-value="close">✅ Cerrar</button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="respondBtn">
+      <span id="respondBtnText">Generar mensaje</span>
+    </button>
+    <div id="respondError"></div>
+
+    <!-- RESULT -->
+    <div id="respondResult" style="margin-top:24px; display:none;">
+      <div class="card">
+        <div class="card-title">Mensaje listo para enviar</div>
+        <div class="message-box" id="messageOut"></div>
+        <div class="message-actions">
+          <button class="btn btn-ghost btn-sm" id="copyMsgBtn">📋 Copiar</button>
+        </div>
+        <hr class="divider" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div>
+            <div class="result-item-label" style="margin-bottom:6px;">Por qué funciona</div>
+            <div style="font-size:13px; color:var(--muted);" id="rationaleOut"></div>
+          </div>
+          <div>
+            <div class="result-item-label" style="margin-bottom:6px;">Si no responde en 48hs</div>
+            <div style="font-size:13px; color:var(--muted);" id="followUpOut"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── CLOSE ───────────── -->
+  <div class="page" id="page-close">
+    <div class="page-head">
+      <div class="page-title">Plan de cierre</div>
+      <div class="page-sub">Obtenés un paso a paso con mensajes exactos para cerrar la venta.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contexto de la venta</div>
+      <div class="field">
+        <label>Resumen de la conversación</label>
+        <textarea id="closeTranscript" placeholder="ej. El cliente mostró interés, pidió una demo, pero lleva 3 días sin responder después de enviarle el precio…"></textarea>
+      </div>
+      <div class="field">
+        <label>¿Qué estás vendiendo?</label>
+        <input type="text" id="closeProduct" placeholder="ej. membresía anual, servicio de SEO, producto físico" />
+      </div>
+      <div class="field">
+        <label>Objeciones conocidas (separadas por coma)</label>
+        <input type="text" id="closeObjections" placeholder="ej. es caro, necesita aprobación, ya tiene proveedor" />
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="closeBtn">
+      <span id="closeBtnText">Generar plan de cierre</span>
+    </button>
+    <div id="closeError"></div>
+
+    <!-- RESULT -->
+    <div id="closeResult" style="margin-top:24px; display:none;">
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <div class="card-title" style="margin-bottom:0;">Plan de cierre</div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Probabilidad de cierre</div>
+            <div id="readinessLabel" style="font-size:13px; font-weight:600;"></div>
+          </div>
+        </div>
+        <div id="readinessBarWrap" class="readiness-bar">
+          <div class="readiness-fill"></div>
+        </div>
+
+        <div style="margin:16px 0; display:flex; gap:24px; flex-wrap:wrap;">
+          <div>
+            <div class="result-item-label">Principal obstáculo</div>
+            <div style="font-size:14px; color:var(--yellow);" id="mainBlockerOut"></div>
+          </div>
+          <div>
+            <div class="result-item-label">Palanca de urgencia</div>
+            <div style="font-size:14px; color:var(--green);" id="urgencyLeverOut"></div>
+          </div>
+        </div>
+
+        <div id="redFlagsOut" style="margin-bottom:16px;"></div>
+
+        <hr class="divider" />
+        <div class="card-title">Pasos</div>
+        <div id="stepsOut"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── STATE ──
+let lastAnalysis = null;
+let imageDataUrl  = null;
+
+// ── TABS ──
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+  });
+});
+
+function goTo(page) {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.page === page);
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.toggle('active', p.id === 'page-' + page);
+  });
+}
+
+// ── PILL GROUPS ──
+document.querySelectorAll('.pill-group').forEach(group => {
+  group.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      group.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+    });
+  });
+});
+
+function getActivePill(groupId) {
+  return document.querySelector(`#${groupId} .pill.active`)?.dataset.value;
+}
+
+// ── IMAGE UPLOAD ──
+const uploadZone    = document.getElementById('uploadZone');
+const imageInput    = document.getElementById('imageInput');
+const uploadPreview = document.getElementById('uploadPreview');
+const previewImg    = document.getElementById('previewImg');
+const analyzeBtn    = document.getElementById('analyzeBtn');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadImage(file);
+});
+imageInput.addEventListener('change', () => {
+  if (imageInput.files[0]) loadImage(imageInput.files[0]);
+});
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    imageDataUrl = e.target.result;
+    previewImg.src = imageDataUrl;
+    uploadZone.style.display = 'none';
+    uploadPreview.style.display = 'block';
+    analyzeBtn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('clearImage').addEventListener('click', () => {
+  imageDataUrl = null;
+  imageInput.value = '';
+  uploadZone.style.display = '';
+  uploadPreview.style.display = 'none';
+  analyzeBtn.disabled = true;
+});
+
+// ── PASTE IMAGE ──
+document.addEventListener('paste', e => {
+  const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image'));
+  if (item) loadImage(item.getAsFile());
+});
+
+// ── HELPERS ──
+function setLoading(btnId, textId, loading, label) {
+  const btn  = document.getElementById(btnId);
+  const text = document.getElementById(textId);
+  btn.disabled = loading;
+  if (loading) {
+    text.innerHTML = '<div class="spinner"></div>';
+  } else {
+    text.textContent = label;
+  }
+}
+
+function showError(elId, msg) {
+  const el = document.getElementById(elId);
+  el.innerHTML = msg ? `<div class="error-banner">⚠️ ${msg}</div>` : '';
+}
+
+async function postJSON(endpoint, body) {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Error ${res.status}`);
+  }
+  return res.json();
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.classList.add('copy-ok');
+    btn.textContent = '✅ Copiado';
+    setTimeout(() => { btn.classList.remove('copy-ok'); btn.textContent = '📋 Copiar'; }, 2000);
+  });
+}
+
+// ── STAGE BADGE ──
+const STAGE_LABELS = {
+  cold: 'Frío', interested: 'Interesado', objecting: 'Objetando',
+  ready_to_close: 'Listo para cerrar', ghosted: 'Ghosteó', unknown: 'Desconocido',
+};
+function renderStageBadge(stage) {
+  return `<span class="stage-badge stage-${stage}"><span class="dot"></span>${STAGE_LABELS[stage] || stage}</span>`;
+}
+
+// ── ANALYZE ──
+document.getElementById('analyzeBtn').addEventListener('click', async () => {
+  if (!imageDataUrl) return;
+  showError('analyzeError', '');
+  setLoading('analyzeBtn', 'analyzeBtnText', true, 'Analizar captura');
+  document.getElementById('analyzeResult').style.display = 'none';
+
+  try {
+    const product = document.getElementById('analyzeProduct').value.trim();
+    const data = await postJSON('/api/analyze', { image: imageDataUrl, product: product || undefined });
+    lastAnalysis = data;
+    renderAnalysis(data);
+    document.getElementById('analyzeResult').style.display = 'block';
+    document.getElementById('analyzeResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showError('analyzeError', e.message);
+  } finally {
+    setLoading('analyzeBtn', 'analyzeBtnText', false, 'Analizar captura');
+  }
+});
+
+function renderAnalysis(d) {
+  document.getElementById('stageBadge').innerHTML     = renderStageBadge(d.stage || 'unknown');
+  document.getElementById('transcriptOut').textContent  = d.transcript || '—';
+  document.getElementById('lastMessageOut').textContent = d.lastMessage || '—';
+  document.getElementById('recommendationOut').textContent = d.recommendation || '—';
+
+  const signals = d.buyingSignals || d.signals || [];
+  document.getElementById('buyingSignalsOut').innerHTML =
+    signals.length ? signals.map(s => `<span class="tag green">${s}</span>`).join('') : '<span style="color:var(--muted);font-size:13px">Ninguna detectada</span>';
+
+  const objections = d.objections || [];
+  document.getElementById('objectionsOut').innerHTML =
+    objections.length ? objections.map(o => `<span class="tag yellow">${o}</span>`).join('') : '<span style="color:var(--muted);font-size:13px">Ninguna detectada</span>';
+}
+
+// Transfer to Respond / Close
+document.getElementById('toRespondBtn').addEventListener('click', () => {
+  if (!lastAnalysis) return;
+  document.getElementById('respondTranscript').value = lastAnalysis.transcript || '';
+  document.getElementById('respondProduct').value    = document.getElementById('analyzeProduct').value;
+  // set stage pill
+  const stagePills = document.querySelectorAll('#stageGroup .pill');
+  stagePills.forEach(p => p.classList.toggle('active', p.dataset.value === lastAnalysis.stage));
+  goTo('respond');
+});
+
+document.getElementById('toCloseBtn').addEventListener('click', () => {
+  if (!lastAnalysis) return;
+  document.getElementById('closeTranscript').value  = lastAnalysis.transcript || '';
+  document.getElementById('closeProduct').value     = document.getElementById('analyzeProduct').value;
+  document.getElementById('closeObjections').value  = (lastAnalysis.objections || []).join(', ');
+  goTo('close');
+});
+
+// ── RESPOND ──
+document.getElementById('respondBtn').addEventListener('click', async () => {
+  const transcript = document.getElementById('respondTranscript').value.trim();
+  if (!transcript) { showError('respondError', 'Escribí o pegá la conversación primero.'); return; }
+  showError('respondError', '');
+  setLoading('respondBtn', 'respondBtnText', true, 'Generar mensaje');
+  document.getElementById('respondResult').style.display = 'none';
+
+  try {
+    const product  = document.getElementById('respondProduct').value.trim();
+    const stage    = getActivePill('stageGroup');
+    const objective= getActivePill('objectiveGroup');
+    const data = await postJSON('/api/respond', {
+      transcript, stage, objective,
+      product: product || undefined,
+    });
+    document.getElementById('messageOut').textContent   = data.message  || '—';
+    document.getElementById('rationaleOut').textContent = data.rationale || '—';
+    document.getElementById('followUpOut').textContent  = data.followUp  || '—';
+    document.getElementById('respondResult').style.display = 'block';
+    document.getElementById('respondResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showError('respondError', e.message);
+  } finally {
+    setLoading('respondBtn', 'respondBtnText', false, 'Generar mensaje');
+  }
+});
+
+document.getElementById('copyMsgBtn').addEventListener('click', function() {
+  copyText(document.getElementById('messageOut').textContent, this);
+});
+
+// ── CLOSE ──
+document.getElementById('closeBtn').addEventListener('click', async () => {
+  const transcript = document.getElementById('closeTranscript').value.trim();
+  if (!transcript) { showError('closeError', 'Describí la conversación primero.'); return; }
+  showError('closeError', '');
+  setLoading('closeBtn', 'closeBtnText', true, 'Generar plan de cierre');
+  document.getElementById('closeResult').style.display = 'none';
+
+  try {
+    const product     = document.getElementById('closeProduct').value.trim();
+    const objectionsRaw = document.getElementById('closeObjections').value.trim();
+    const objections  = objectionsRaw ? objectionsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const data = await postJSON('/api/close', {
+      transcript,
+      product: product || undefined,
+      objections: objections.length ? objections : undefined,
+    });
+    renderClosePlan(data);
+    document.getElementById('closeResult').style.display = 'block';
+    document.getElementById('closeResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showError('closeError', e.message);
+  } finally {
+    setLoading('closeBtn', 'closeBtnText', false, 'Generar plan de cierre');
+  }
+});
+
+function renderClosePlan(d) {
+  const readiness = d.readiness || 'medio';
+  const readinessMap = { alto: 'Alta 🟢', medio: 'Media 🟡', bajo: 'Baja 🔴' };
+  document.getElementById('readinessLabel').textContent = readinessMap[readiness] || readiness;
+
+  const bar = document.getElementById('readinessBarWrap');
+  bar.className = `readiness-bar readiness-${readiness}`;
+
+  document.getElementById('mainBlockerOut').textContent  = d.mainBlocker  || '—';
+  document.getElementById('urgencyLeverOut').textContent = d.urgencyLever || '—';
+
+  const redFlags = d.redFlags || [];
+  document.getElementById('redFlagsOut').innerHTML = redFlags.length
+    ? `<div class="tag-list">${redFlags.map(f => `<span class="tag red">⚠️ ${f}</span>`).join('')}</div>`
+    : '';
+
+  const stepsEl = document.getElementById('stepsOut');
+  stepsEl.innerHTML = '';
+  (d.steps || []).forEach((step, i) => {
+    const el = document.createElement('div');
+    el.className = 'step-card';
+    el.innerHTML = `
+      <div class="step-header" data-step="${i}">
+        <div class="step-number">${step.step || i + 1}</div>
+        <div style="flex:1;">
+          <div class="step-action">${step.action || ''}</div>
+          <div class="step-goal">${step.goal || ''}</div>
+        </div>
+        <div style="color:var(--muted); font-size:12px;" class="chevron">▼</div>
+      </div>
+      <div class="step-body" id="stepBody-${i}">
+        <div class="step-body-inner">
+          <div>
+            <div class="step-msg-label">Mensaje</div>
+            <div class="step-msg">${step.message || ''}</div>
+            <div style="margin-top:8px;">
+              <button class="btn btn-ghost btn-sm copy-step" data-msg="${encodeURIComponent(step.message || '')}">📋 Copiar</button>
+            </div>
+          </div>
+          ${step.ifNoResponse ? `<div>
+            <div class="step-msg-label">Si no responde</div>
+            <div style="font-size:13px; color:var(--muted); padding: 10px 14px; background:var(--surface); border-radius:var(--radius-sm);">${step.ifNoResponse}</div>
+          </div>` : ''}
+        </div>
+      </div>`;
+    stepsEl.appendChild(el);
+
+    // accordion
+    el.querySelector('.step-header').addEventListener('click', function() {
+      const body = document.getElementById(`stepBody-${this.dataset.step}`);
+      const chevron = this.querySelector('.chevron');
+      const open = body.classList.toggle('open');
+      chevron.textContent = open ? '▲' : '▼';
+    });
+
+    // auto-open first step
+    if (i === 0) {
+      const body = document.getElementById(`stepBody-0`);
+      body.classList.add('open');
+      el.querySelector('.chevron').textContent = '▲';
+    }
+  });
+
+  // copy step messages
+  stepsEl.querySelectorAll('.copy-step').forEach(btn => {
+    btn.addEventListener('click', function() {
+      copyText(decodeURIComponent(this.dataset.msg), this);
+    });
+  });
+}
+</script>
+</body>
+</html>
